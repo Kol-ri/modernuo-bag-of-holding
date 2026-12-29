@@ -61,6 +61,21 @@ public partial class BagOfHolding : Bag
         _contentWeight = base.GetTotal(TotalType.Weight);
     }
 
+    // The running weight can drift from the real one when an item inside changes the weight it reports.
+    // Weightless contents would leave that unnoticed, so the bag counts again before it accepts anything.
+    private void Recount()
+    {
+        var fullWeight = _contentWeight;
+        var carried = TotalWeight;
+        UpdateTotals();
+
+        if (_contentWeight != fullWeight)
+        {
+            UpdateTotal(this, TotalType.Weight, TotalWeight - carried);
+            InvalidateProperties();
+        }
+    }
+
     public override bool CheckHold(Mobile m, Item item, bool message, bool checkItems, int plusItems, int plusWeight)
     {
         if (item is BagOfHolding || item is Container container && container.FindItemByType<BagOfHolding>() != null)
@@ -72,6 +87,8 @@ public partial class BagOfHolding : Bag
 
             return false;
         }
+
+        Recount();
 
         var itemWeight = item.TotalWeight + item.PileWeight;
 
